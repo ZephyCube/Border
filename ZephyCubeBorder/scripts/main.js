@@ -52,7 +52,11 @@ const save = () => { try { world.setDynamicProperty(KEY, JSON.stringify(cfg)); }
 const lastWarn = new Map();
 const DIM_NAMES = { "minecraft:overworld": "Overworld", "minecraft:nether": "Nether", "minecraft:the_end": "End" };
 
-const outside = (b, x, z) => Math.abs(x - b.x) > b.r || Math.abs(z - b.z) > b.r;
+// The border covers the block columns from center - r to center + r (size 2r + 1). Player and entity positions are
+// floats, so they are checked by the block column they are in.
+const outside = (b, x, z) => Math.abs(Math.floor(x) - b.x) > b.r || Math.abs(Math.floor(z) - b.z) > b.r;
+const clampIn = (v, c, r) => Math.min(c + r + 1 - PUSH_IN, Math.max(c - r + PUSH_IN, v));
+const DIR = { Up: [0, 1, 0], Down: [0, -1, 0], North: [0, 0, -1], South: [0, 0, 1], East: [1, 0, 0], West: [-1, 0, 0] };
 
 
 // Bypass/alert tags: the single tag (e.g. zc:border_bypass) or the AdminTools bitmask tag zc:p.<hex> (bit 8 = border_bypass).
@@ -86,7 +90,7 @@ system.beforeEvents.startup.subscribe((init) => {
         ]
     }, (origin, action, a, b) => {
         const src = origin.sourceEntity instanceof Player ? origin.sourceEntity : (origin.initiator instanceof Player ? origin.initiator : null);
-        const dimId = src ? src.dimension.id : "minecraft:overworld";
+        const dimId = src ? src.dimension.id : (origin.sourceBlock?.dimension?.id ?? origin.sourceEntity?.dimension?.id ?? "minecraft:overworld");
         const name = DIM_NAMES[dimId] ?? dimId;
         const cur = cfg[dimId];
         const say = (m) => ({ status: CustomCommandStatus.Success, message: `§8[§bBorder§8]§7 ${m}` });
@@ -117,6 +121,21 @@ system.beforeEvents.startup.subscribe((init) => {
     });
 });
 
+// A player pushed back lands at the same height. If that spot is inside blocks (a player far outside, or the border
+// was made smaller), move up to the first spot with room for a player, so nobody suffocates in a wall.
+const passable = (blk) => !blk || blk.isAir || blk.isLiquid;
+function safeY(dim, x, y, z) {
+    try {
+        const top = dim.heightRange.max - 2;
+        for (let ty = Math.floor(y), n = 0; ty <= top && n < 64; ty++, n++) {
+            const feet = dim.getBlock({ x: Math.floor(x), y: ty, z: Math.floor(z) });
+            if (feet === undefined) return y; // chunk not loaded: keep the height
+            if (passable(feet) && passable(feet.above())) return ty === Math.floor(y) ? y : ty;
+        }
+    } catch { }
+    return y;
+}
+
 // ---- enforcement: players outside are always teleported back inside. Only the bypass tag exempts a player.
 const canPassBorder = (player) => { try { return hasPermTag(player, "border_bypass", 8); } catch { return true; } };
 system.runInterval(() => {
@@ -127,10 +146,9 @@ system.runInterval(() => {
             if (!b || canPassBorder(player)) continue;
             const { x, y, z } = player.location;
             if (!outside(b, x, z)) continue;
-            const lim = b.r - PUSH_IN;
-            const nx = Math.min(b.x + lim, Math.max(b.x - lim, x));
-            const nz = Math.min(b.z + lim, Math.max(b.z - lim, z));
-            player.teleport({ x: nx, y, z: nz }, { dimension: player.dimension, keepVelocity: false });
+            const nx = clampIn(x, b.x, b.r);
+            const nz = clampIn(z, b.z, b.r);
+            player.teleport({ x: nx, y: safeY(player.dimension, nx, y, nz), z: nz }, { dimension: player.dimension, keepVelocity: false });
             const now = system.currentTick;
             if (now - (lastWarn.get(player.id) ?? -999) >= WARN_COOLDOWN) {
                 lastWarn.set(player.id, now);
@@ -151,9 +169,9 @@ system.runInterval(() => {
             const { x, y, z } = player.location;
             const edges = [
                 { axis: "x", pos: b.x - b.r, d: x - (b.x - b.r) },
-                { axis: "x", pos: b.x + b.r, d: (b.x + b.r) - x },
+                { axis: "x", pos: b.x + b.r + 1, d: (b.x + b.r + 1) - x },
                 { axis: "z", pos: b.z - b.r, d: z - (b.z - b.r) },
-                { axis: "z", pos: b.z + b.r, d: (b.z + b.r) - z }
+                { axis: "z", pos: b.z + b.r + 1, d: (b.z + b.r + 1) - z }
             ];
             for (const e of edges) {
                 if (e.d < -2 || e.d > WALL_RANGE) continue;
@@ -161,8 +179,8 @@ system.runInterval(() => {
                 for (let t = -8; t <= 8; t += 2) {
                     for (let h = -2; h <= 4; h += 2) {
                         const loc = e.axis === "x"
-                            ? { x: e.pos + 0.5, y: y + h, z: along + t }
-                            : { x: along + t, y: y + h, z: e.pos + 0.5 };
+                            ? { x: e.pos, y: y + h, z: along + t }
+                            : { x: along + t, y: y + h, z: e.pos };
                         try { dim.spawnParticle("minecraft:blue_flame_particle", loc); } catch { }
                     }
                 }
@@ -183,6 +201,25 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
     }
 });
 
+// Placing (blocks, buckets, flint and steel, bone meal...) is stopped before it happens, so nothing is lost. A held item
+// used on a block beyond the border, or on a face whose neighbour is beyond it, is cancelled.
+world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
+    if (!on("build") || !ev.itemStack) return;
+    try {
+        const b = cfg[ev.player.dimension.id];
+        if (!b || exempt(ev.player)) return;
+        const l = ev.block.location;
+        const d = DIR[ev.blockFace] ?? [0, 0, 0];
+        if (!outside(b, l.x, l.z) && !outside(b, l.x + d[0], l.z + d[2])) return;
+        ev.cancel = true;
+        if (ev.isFirstEvent) {
+            const p = ev.player;
+            system.run(() => { try { p.sendMessage("§8[§bBorder§8]§c You cannot build beyond the world border."); } catch { } });
+        }
+    } catch { }
+});
+
+// Fallback for anything placed anyway: the block is removed and given back as the item it drops when picked.
 world.afterEvents.playerPlaceBlock.subscribe((ev) => {
     if (!on("build")) return;
     const player = ev.player;
@@ -190,7 +227,10 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => {
     if (!b || exempt(player)) return;
     const l = ev.block.location;
     if (!outside(b, l.x, l.z)) return;
-    const typeId = ev.block.typeId;
+    let item;
+    try { item = ev.block.getItemStack(1); } catch { }
+    if (!item) { try { item = new ItemStack(ev.block.typeId, 1); } catch { } }
+    const creative = (() => { try { return player.getGameMode() === GameMode.Creative; } catch { return false; } })();
     const dim = ev.block.dimension;
     const loc = { x: l.x, y: l.y, z: l.z };
     const pid = player.id;
@@ -199,7 +239,10 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => {
         try {
             const p = world.getAllPlayers().find(q => q.id === pid);
             if (p) {
-                p.getComponent("inventory")?.container?.addItem(new ItemStack(typeId, 1));
+                if (item && !creative) {
+                    const left = p.getComponent("inventory")?.container?.addItem(item);
+                    if (left) p.dimension.spawnItem(left, p.location); // inventory full: drop it at the player
+                }
                 p.sendMessage("§8[§bBorder§8]§c You cannot build beyond the world border.");
             }
         } catch { }
@@ -215,7 +258,11 @@ system.runInterval(() => {
             for (const e of dim.getEntities({ type: "minecraft:ender_pearl" })) {
                 try {
                     const { x, z } = e.location;
-                    if (outside(b, x, z)) e.remove();
+                    if (!outside(b, x, z)) continue;
+                    let owner;
+                    try { owner = e.getComponent("minecraft:projectile")?.owner; } catch { }
+                    if (owner?.typeId === "minecraft:player" && owner.isValid && exempt(owner)) continue;
+                    e.remove();
                 } catch { }
             }
         } catch { }
@@ -227,11 +274,19 @@ world.afterEvents.playerLeave.subscribe((ev) => { lastWarn.delete(ev.playerId); 
 // ---- World spawn stays loaded (ticking area), so spawn holograms / leaderboards keep updating with nobody near ----
 // Always on: Bedrock does not keep the spawn chunks loaded by itself (unlike Java), only a ticking area does.
 const SPAWN_AREA = { name: "zc_spawn", radiusChunks: 2 };     // circle radius 1-4 chunks
+const SPAWN_KEY = "wb:spawnarea";
 function keepSpawnLoaded() {
     try {
         const s = world.getDefaultSpawnLocation();
         const dim = world.getDimension("minecraft:overworld");
-        const cmd = `tickingarea add circle ${Math.floor(s.x)} ${Math.floor(s.y)} ${Math.floor(s.z)} ${SPAWN_AREA.radiusChunks} ${SPAWN_AREA.name} true`;
+        // a spawn that was never set has y 32767 (meaning "find the ground"): use a height inside the world
+        const sy = Math.min(dim.heightRange.max - 1, Math.max(dim.heightRange.min, Math.floor(s.y)));
+        const at = `${Math.floor(s.x)},${Math.floor(s.z)}`;
+        // the world spawn was moved (/setworldspawn): drop the old area, it cannot be added again under the same name
+        const was = world.getDynamicProperty(SPAWN_KEY);
+        if (was !== at) { try { dim.runCommand(`tickingarea remove ${SPAWN_AREA.name}`); } catch { } }
+        try { world.setDynamicProperty(SPAWN_KEY, at); } catch { }
+        const cmd = `tickingarea add circle ${Math.floor(s.x)} ${sy} ${Math.floor(s.z)} ${SPAWN_AREA.radiusChunks} ${SPAWN_AREA.name} true`;
         try {
             const r = dim.runCommand(cmd);
             if ((r?.successCount ?? 0) >= 1) console.warn(`[Border] Spawn area ${SPAWN_AREA.name} added at ${Math.floor(s.x)}, ${Math.floor(s.z)} (radius ${SPAWN_AREA.radiusChunks} chunks).`);
@@ -239,7 +294,7 @@ function keepSpawnLoaded() {
     } catch (e) { console.warn(`[Border] Spawn area failed: ${e}`); }
 }
 system.runTimeout(keepSpawnLoaded, 100);                 // after startup
-system.runInterval(keepSpawnLoaded, 20 * 60 * 30);       // every 30 min, in case someone removed it
+system.runInterval(keepSpawnLoaded, 20 * 60 * 30);       // every 30 min, in case someone removed it or the spawn moved
 
 // ---- Ender pearls cannot pass through barrier blocks ----
 // Pearls are followed tick by tick (only while one is in the air). The line between the last and the new position is checked
@@ -287,7 +342,8 @@ function giveBack(owner) {
 }
 
 system.runInterval(() => {
-    if (!pearls.size || !on("barrier_pearls")) return;
+    if (!pearls.size) return;
+    if (!on("barrier_pearls")) { pearls.clear(); return; }
     for (const [id, p] of pearls) {
         try {
             const e = p.e;
