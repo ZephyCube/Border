@@ -93,8 +93,8 @@ system.beforeEvents.startup.subscribe((init) => {
         const dimId = src ? src.dimension.id : (origin.sourceBlock?.dimension?.id ?? origin.sourceEntity?.dimension?.id ?? "minecraft:overworld");
         const name = DIM_NAMES[dimId] ?? dimId;
         const cur = cfg[dimId];
-        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§8[§bBorder§8]§7 ${m}` });
-        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§8[§cBorder§8]§c ${m}` });
+        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§7[§e!§7] §7[§fBorder§7] §f${m}` });
+        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§7[§e!§7] §7[§fBorder§7] §c${m}` });
         switch (action) {
             case "set": {
                 if (a === undefined || a < 16) return fail("Usage: /zc:border set <radius, min 16>");

@@ -1,11 +1,12 @@
-// ZephyCube chat look (same file in every pack, only TAGS differs). Applies to every chat message and title this
-// pack sends: "[ZephyCube] text" with gray brackets, a gold name, white text, §p highlights; red stays red.
+// Chat look (same file in every pack, only TAGS and the name in PREFIX differ). Applies to every chat message and title this
+// pack sends: "[!] [Border] text" with gray brackets, a yellow "!", a white addon name, white text, §p highlights;
+// red stays red.
 // Titles are bold gold, subtitles white. Action bars are not touched.
 import * as mc from "@minecraft/server";
 
 const { world, Player, ScreenDisplay } = mc;
 
-const PREFIX = "§7[§6ZephyCube§7]§r ";
+const PREFIX = "§7[§e!§7] §7[§fBorder§7]§r ";
 const TAGS = ["Border"]; // old "[Tag]" lead-ins that the prefix replaces
 const CODE = /§[0-9a-fg-v]/g;
 const TAG_RE = TAGS.length
