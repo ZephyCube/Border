@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCubeBorder v1.2.2
+# ZephyCubeBorder v1.2.3
 
 Square world border per dimension. Stable Script API only.
 
@@ -9,7 +9,7 @@ Square world border per dimension. Stable Script API only.
 
 ## Install
 
-Download `ZephyCubeBorder-v1.2.2-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.2.2.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
+Download `ZephyCubeBorder-v1.2.3-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.2.3.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
 
 ## Always on
 * **Border enforcement:** a player outside the border is teleported back inside (2 blocks in, moved up out of any blocks it would land in) with a chat warning. Only players with the bypass tag (see Tags) can cross it; this includes spectators and operators without the tag.
