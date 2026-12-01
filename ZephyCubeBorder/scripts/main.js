@@ -4,17 +4,20 @@ import {
     CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType
 } from '@minecraft/server';
 import { defineModules } from './modules.js';
+import { announcePerms } from './registry.js';
 
 // ZephyCube Border: square world border per dimension. Stable API only.
 // Always on: players outside the border are teleported back inside (except players with the bypass tag), and the
 // world spawn is kept loaded with a ticking area.
-// Modules (turn parts off with /zc:bordermodules, or /zc:bordermodules <module> off):
+// Modules (/zc:bordermodules opens a menu of categories, then their switches; /zc:bordermodules <module> off also works):
 const on = defineModules("wb", "zc:bordermodules", "Border", [
-    { key: "wall", name: "Particle wall", label: "blue particle wall near the edge" },
-    { key: "build", name: "No building beyond the border", label: "no placing or breaking blocks beyond the border" },
-    { key: "pearls", name: "No ender pearls beyond the border", label: "ender pearls beyond the border are removed" },
-    { key: "barrier_pearls", name: "No ender pearls through barriers", label: "ender pearls cannot pass through barrier blocks" },
+    { key: "wall", category: "Display", name: "Particle wall", label: "blue particle wall near the edge" },
+    { key: "build", category: "Protection", name: "No building beyond the border", label: "no placing or breaking blocks beyond the border" },
+    { key: "pearls", category: "Protection", name: "No ender pearls beyond the border", label: "ender pearls beyond the border are removed" },
+    { key: "barrier_pearls", category: "Protection", name: "No ender pearls through barriers", label: "ender pearls cannot pass through barrier blocks" },
 ]);
+// permissions shown in /zc:perms (Essentials)
+announcePerms("Border", [{ tag: "zc:border_bypass", bit: 8, label: "Border bypass: can cross the world border" }]);
 const KEY = "wb:cfg";
 const BYPASS_TAG = "zc:border_bypass";
 const PUSH_IN = 2;          // blocks inside the edge a pushed player lands
