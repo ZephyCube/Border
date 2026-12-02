@@ -1,10 +1,10 @@
-import "./style.js";
+import { tagged } from "./style.js";
 import {
     world, system, GameMode, ItemStack, Player,
     CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType
 } from '@minecraft/server';
 import { defineModules } from './modules.js';
-import { announcePerms } from './registry.js';
+import { announcePerms, audit } from './registry.js';
 
 // ZephyCube Border: square world border per dimension. Stable API only.
 // Always on: players outside the border are teleported back inside (except players with the bypass tag), and the
@@ -104,6 +104,7 @@ system.beforeEvents.startup.subscribe((init) => {
                 const c = cur ?? { x: src ? Math.floor(src.location.x) : 0, z: src ? Math.floor(src.location.z) : 0, r: a };
                 c.r = a;
                 cfg[dimId] = c; save();
+                audit(src, "set the border", name, `radius ${a}, center ${c.x}, ${c.z}`);
                 return say(`${name}: radius ${a} (size ${a * 2 + 1}) centered on ${c.x}, ${c.z}.`);
             }
             case "center": {
@@ -113,10 +114,12 @@ system.beforeEvents.startup.subscribe((init) => {
                 c.x = x; c.z = z;
                 if (!c.r) return fail("Set a radius first: /zc:border set <radius>");
                 cfg[dimId] = c; save();
+                audit(src, "moved the border center", name, `center ${x}, ${z}, radius ${c.r}`);
                 return say(`${name}: center ${x}, ${z}, radius ${c.r}.`);
             }
             case "off":
                 delete cfg[dimId]; save();
+                audit(src, "removed the border", name);
                 return say(`${name}: border removed.`);
             default:
                 return say(cur ? `${name}: center ${cur.x}, ${cur.z}, radius ${cur.r} (x ${cur.x - cur.r} to ${cur.x + cur.r}, z ${cur.z - cur.r} to ${cur.z + cur.r}).` : `${name}: no border.`);
@@ -155,7 +158,7 @@ system.runInterval(() => {
             const now = system.currentTick;
             if (now - (lastWarn.get(player.id) ?? -999) >= WARN_COOLDOWN) {
                 lastWarn.set(player.id, now);
-                player.sendMessage("§8[§bBorder§8]§c You cannot go beyond the world border.");
+                player.sendMessage(tagged("§8[§bBorder§8]§c You cannot go beyond the world border."));
             }
         } catch (e) { /* player left or chunk not ready */ }
     }
@@ -200,7 +203,7 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
     const l = ev.block.location;
     if (outside(b, l.x, l.z)) {
         ev.cancel = true;
-        system.run(() => { try { ev.player.sendMessage("§8[§bBorder§8]§c You cannot build beyond the world border."); } catch { } });
+        system.run(() => { try { ev.player.sendMessage(tagged("§8[§bBorder§8]§c You cannot build beyond the world border.")); } catch { } });
     }
 });
 
@@ -217,7 +220,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
         ev.cancel = true;
         if (ev.isFirstEvent) {
             const p = ev.player;
-            system.run(() => { try { p.sendMessage("§8[§bBorder§8]§c You cannot build beyond the world border."); } catch { } });
+            system.run(() => { try { p.sendMessage(tagged("§8[§bBorder§8]§c You cannot build beyond the world border.")); } catch { } });
         }
     } catch { }
 });
@@ -246,7 +249,7 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => {
                     const left = p.getComponent("inventory")?.container?.addItem(item);
                     if (left) p.dimension.spawnItem(left, p.location); // inventory full: drop it at the player
                 }
-                p.sendMessage("§8[§bBorder§8]§c You cannot build beyond the world border.");
+                p.sendMessage(tagged("§8[§bBorder§8]§c You cannot build beyond the world border."));
             }
         } catch { }
     });
@@ -339,7 +342,7 @@ function giveBack(owner) {
     try {
         if (owner?.typeId === "minecraft:player" && owner.isValid) {
             if (String(owner.getGameMode()).toLowerCase() !== "creative") owner.getComponent("inventory")?.container?.addItem(new ItemStack(PEARL, 1));
-            owner.sendMessage("§8[§bBorder§8]§c Ender pearls cannot pass through barriers.");
+            owner.sendMessage(tagged("§8[§bBorder§8]§c Ender pearls cannot pass through barriers."));
         }
     } catch { }
 }

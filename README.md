@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCubeBorder v1.3.1
+# ZephyCubeBorder v1.4.0
 
 Square world border per dimension. Stable Script API only.
 
@@ -9,7 +9,7 @@ Square world border per dimension. Stable Script API only.
 
 ## Install
 
-Download `ZephyCubeBorder-v1.3.1-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.3.1.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
+Download `ZephyCubeBorder-v1.4.0-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.4.0.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
 
 ## Always on
 * **Border enforcement:** a player outside the border is teleported back inside (2 blocks in, moved up out of any blocks it would land in) with a chat warning. Only players with the bypass tag (see Tags) can cross it; this includes spectators and operators without the tag.
@@ -42,6 +42,9 @@ Default border, all centred on 0,0: Overworld and End 10,000 blocks in every dir
 | `zc:border_bypass` | Ignores the border (also in the AdminTools permission bitmask `zc:p.<hex>`, bit 8) |
 
 Spectators are exempt from the `build` and `pearls` rules, but are still teleported back inside.
+
+## Staff log
+Staff actions (`/zc:border set`, `center` and `off`, and module switches) are sent to Essentials as the `zc:audit` script event, so they show up as STAFF lines in its logs viewer and, with its `console` module on, in the server console and ContentLog file. Without Essentials the pack writes the same line to the server console itself (`[Border] STAFF <who> ...`).
 
 ## Storage
 World property `wb:cfg` (borders), `wb:modules` (disabled modules).
