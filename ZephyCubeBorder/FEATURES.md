@@ -1,4 +1,4 @@
-# ZephyCube Border 1.3.1
+# ZephyCube Border 1.4.0
 
 Square world border per dimension. Stable Script API only.
 
@@ -33,6 +33,9 @@ Default border, all centred on 0,0: Overworld and End 10,000 blocks in every dir
 | `zc:border_bypass` | Ignores the border (also in the AdminTools permission bitmask `zc:p.<hex>`, bit 8) |
 
 Spectators are exempt from the `build` and `pearls` rules, but are still teleported back inside.
+
+## Staff log
+Staff actions (`/zc:border set`, `center` and `off`, and module switches) are sent to Essentials as the `zc:audit` script event, so they show up as STAFF lines in its logs viewer and, with its `console` module on, in the server console and ContentLog file. Without Essentials the pack writes the same line to the server console itself (`[Border] STAFF <who> ...`).
 
 ## Storage
 World property `wb:cfg` (borders), `wb:modules` (disabled modules).
