@@ -4,11 +4,7 @@
     "name": "ZephyCube Border",
     "description": "Square world border, keeps the world spawn loaded, ender pearls cannot pass barriers.",
     "uuid": "c7e93368-bfec-50b9-a50d-3ec17faa6dd0",
-    "version": [
-      1,
-      4,
-      0
-    ],
+    "version": [1, 5, 0],
     "min_engine_version": [
       1,
       21,
