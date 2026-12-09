@@ -15,6 +15,7 @@ const on = defineModules("wb", "zc:bordermodules", "Border", [
     { key: "build", category: "Protection", name: "No building beyond the border", label: "no placing or breaking blocks beyond the border" },
     { key: "pearls", category: "Protection", name: "No ender pearls beyond the border", label: "ender pearls beyond the border are removed" },
     { key: "barrier_pearls", category: "Protection", name: "No ender pearls through barriers", label: "ender pearls cannot pass through barrier blocks" },
+    { key: "shrink", category: "Events", name: "Shrinking border event", label: "/zc:bordershrink start <end radius> <minutes>: the border closes in over time with countdown titles (stop, status)" },
 ]);
 // permissions shown in /zc:perms (Essentials)
 announcePerms("Border", [{ tag: "zc:border_bypass", bit: 8, label: "Border bypass: can cross the world border" }]);
@@ -124,6 +125,106 @@ system.beforeEvents.startup.subscribe((init) => {
             default:
                 return say(cur ? `${name}: center ${cur.x}, ${cur.z}, radius ${cur.r} (x ${cur.x - cur.r} to ${cur.x + cur.r}, z ${cur.z - cur.r} to ${cur.z + cur.r}).` : `${name}: no border.`);
         }
+    });
+});
+
+// ---- shrinking border event: /zc:bordershrink start <end radius> <minutes> | stop | status
+// The border of the staff member's dimension moves from its current radius to <end radius> over <minutes>, one step a
+// second. Players caught outside are pushed in like always. Everyone in that dimension gets a title at the start and
+// end, chat warnings with the time left, and an action bar line when they are within 40 blocks of the edge.
+// The event is saved with the border (cfg[dim].shrink), so it carries on after a restart; turning the module off
+// freezes it where it is until the module is on again.
+const SHRINK_WARN = [600, 300, 120, 60, 30, 10, 5, 4, 3, 2, 1]; // seconds left that get a chat line
+const fmtTime = (s) => (s >= 60 ? `${Math.floor(s / 60)}m${s % 60 ? ` ${s % 60}s` : ""}` : `${s}s`);
+function dimPlayers(dimId) { return world.getAllPlayers().filter((p) => { try { return p.dimension.id === dimId; } catch { return false; } }); }
+function shrinkTell(dimId, text, title, sub) {
+    for (const p of dimPlayers(dimId)) {
+        try { p.sendMessage(tagged(text)); } catch { }
+        if (title) { try { p.onScreenDisplay.setTitle(title, { subtitle: sub ?? "", fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 }); } catch { } }
+    }
+}
+let shrinkFrozenAt = 0; // when the module was turned off during an event (ms), so the time left is kept
+system.runInterval(() => {
+    const now = Date.now();
+    let changed = false;
+    for (const [dimId, b] of Object.entries(cfg)) {
+        const s = b?.shrink;
+        if (!s) continue;
+        if (!on("shrink")) { if (!shrinkFrozenAt) shrinkFrozenAt = now; continue; }
+        if (shrinkFrozenAt) { const d = now - shrinkFrozenAt; s.start += d; s.end += d; changed = true; }
+        const t = Math.min(1, Math.max(0, (now - s.start) / (s.end - s.start)));
+        const r = Math.round(s.from + (s.to - s.from) * t);
+        if (r !== b.r) { b.r = r; changed = true; }
+        const left = Math.max(0, Math.ceil((s.end - now) / 1000));
+        if (SHRINK_WARN.includes(left) && s.warned !== left) {
+            s.warned = left;
+            shrinkTell(dimId, `§cThe border is closing: radius §f${b.r}§c, reaching §f${s.to}§c in §f${fmtTime(left)}§c.`, left <= 5 ? `§c${left}` : undefined);
+        }
+        const speed = Math.abs(s.from - s.to) / Math.max(1, (s.end - s.start) / 1000);
+        for (const p of dimPlayers(dimId)) {
+            try {
+                const { x, z } = p.location;
+                const toEdge = b.r - Math.max(Math.abs(Math.floor(x) - b.x), Math.abs(Math.floor(z) - b.z));
+                if (toEdge <= 40) p.onScreenDisplay.setActionBar(`§cBorder ${toEdge <= 0 ? "here" : `${toEdge} blocks away`} §7- closing ${speed.toFixed(speed < 1 ? 2 : 1)} blocks/s, ${fmtTime(left)} left`);
+            } catch { }
+        }
+        if (t >= 1) {
+            b.r = s.to;
+            delete b.shrink;
+            changed = true;
+            shrinkTell(dimId, `§aThe border stopped closing at radius §f${b.r}§a.`, "§aBorder stopped", `Radius ${b.r}`);
+        }
+    }
+    if (on("shrink")) shrinkFrozenAt = 0;
+    if (changed && (system.currentTick % 200 < 20 || !Object.values(cfg).some((b) => b?.shrink))) save();
+}, 20);
+system.beforeEvents.startup.subscribe((init) => {
+    const reg = init.customCommandRegistry;
+    reg.registerEnum("zc:bordershrinkaction", ["start", "stop", "status"]);
+    reg.registerCommand({
+        name: "zc:bordershrink",
+        description: "Shrinking border event: start <end radius> <minutes> | stop | status (current dimension)",
+        permissionLevel: CommandPermissionLevel.GameDirectors,
+        cheatsRequired: false,
+        mandatoryParameters: [{ name: "zc:bordershrinkaction", type: CustomCommandParamType.Enum }],
+        optionalParameters: [
+            { name: "radius", type: CustomCommandParamType.Integer },
+            { name: "minutes", type: CustomCommandParamType.Float }
+        ]
+    }, (origin, action, radius, minutes) => {
+        const src = origin.sourceEntity instanceof Player ? origin.sourceEntity : (origin.initiator instanceof Player ? origin.initiator : null);
+        const dimId = src ? src.dimension.id : (origin.sourceBlock?.dimension?.id ?? "minecraft:overworld");
+        const name = DIM_NAMES[dimId] ?? dimId;
+        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§7[§e!§7] §7[§fBorder§7] §f${m}` });
+        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§7[§e!§7] §7[§fBorder§7] §c${m}` });
+        if (!on("shrink")) return fail("The shrinking border event is turned off. Turn it on with /zc:modules Border shrink on");
+        const b = cfg[dimId];
+        if (action === "status") {
+            if (!b?.shrink) return say(`${name}: no shrinking border event${b ? ` (radius ${b.r})` : ""}.`);
+            const left = Math.max(0, Math.ceil((b.shrink.end - Date.now()) / 1000));
+            return say(`${name}: radius ${b.r}, closing to ${b.shrink.to}, ${fmtTime(left)} left.`);
+        }
+        if (action === "stop") {
+            if (!b?.shrink) return fail(`${name}: no shrinking border event to stop.`);
+            system.run(() => {
+                delete b.shrink; save();
+                shrinkTell(dimId, `§eThe border stopped closing at radius §f${b.r}§e.`, "§eBorder stopped", `Radius ${b.r}`);
+            });
+            audit(src ?? origin.initiator, "stopped the shrinking border", name, `radius ${b.r}`);
+            return say(`${name}: shrinking stopped at radius ${b.r}.`);
+        }
+        if (!b?.r) return fail("Set a border first: /zc:border set <radius>");
+        if (radius === undefined || minutes === undefined) return fail("Usage: /zc:bordershrink start <end radius> <minutes>");
+        if (radius < 16 || radius >= b.r) return fail(`The end radius must be at least 16 and smaller than the current radius (${b.r}).`);
+        if (!(minutes >= 0.5 && minutes <= 1440)) return fail("Minutes: 0.5 to 1440.");
+        const start = Date.now();
+        system.run(() => {
+            b.shrink = { from: b.r, to: radius, start, end: start + minutes * 60000 };
+            save();
+            shrinkTell(dimId, `§cThe border starts closing: radius §f${b.r}§c to §f${radius}§c over §f${fmtTime(Math.round(minutes * 60))}§c.`, "§cThe border is closing", `${b.r} → ${radius} in ${fmtTime(Math.round(minutes * 60))}`);
+        });
+        audit(src ?? origin.initiator, "started a shrinking border", name, `radius ${b.r} to ${radius} over ${minutes} min`);
+        return say(`${name}: the border closes from ${b.r} to ${radius} over ${fmtTime(Math.round(minutes * 60))}.`);
     });
 });
 

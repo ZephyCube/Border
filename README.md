@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCubeBorder v1.6.0
+# ZephyCubeBorder v1.7.0
 
 Square world border per dimension. Stable Script API only.
 
@@ -9,7 +9,7 @@ Square world border per dimension. Stable Script API only.
 
 ## Install
 
-Download `ZephyCubeBorder-v1.6.0-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.6.0.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
+Download `ZephyCubeBorder-v1.7.0-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.7.0.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Always on
 * **Border enforcement:** a player outside the border is teleported back inside (2 blocks in, moved up out of any blocks it would land in) with a chat warning. Only players with the bypass tag (see Tags) can cross it; this includes spectators and operators without the tag.
@@ -24,6 +24,7 @@ Download `ZephyCubeBorder-v1.6.0-BP.mcaddon` (behavior pack; this add-on has no 
 | No building beyond the border (`build`) | Blocks placing and breaking blocks beyond the border, including buckets, flint and steel and bone meal (the use is cancelled, so nothing is lost) |
 | No ender pearls beyond the border (`pearls`) | Ender pearls that land beyond the border are removed (not those of players with the bypass tag) |
 | No ender pearls through barriers (`barrier_pearls`) | Ender pearls cannot pass through barrier blocks (the pearl is removed and given back; if it landed first, the thrower is sent back) |
+| Shrinking border event (`shrink`, category Events) | `/zc:bordershrink start <end radius> <minutes>` closes the border of your dimension in from its radius to the end radius over the time given, one step a second. Everyone in that dimension gets a title at the start and end, chat warnings at 10, 5, 2 and 1 minutes and the last 30 seconds, and an action bar line within 40 blocks of the edge (distance, speed, time left). Players caught outside are pushed in as always. Saved, so it carries on after a restart; turning the module off pauses it |
 
 Default border, all centred on 0,0: Overworld and End 10,000 blocks in every direction (x and z from -10,000 to 10,000), Nether 1,250 blocks (the same area, since 1 Nether block is 8 Overworld blocks). A world still on an earlier default (Overworld only at 35,000 from before 1.1.4, or 10,000 in every dimension from 1.1.4) is switched to this on first load; a border set with `/zc:border` is kept.
 
@@ -34,6 +35,8 @@ Default border, all centred on 0,0: Overworld and End 10,000 blocks in every dir
 | `/zc:border center [x z]` | operators | Move the centre (default: where you stand) |
 | `/zc:border off` | operators | Remove the border of your dimension |
 | `/zc:border status` | operators | Show centre, radius and limits |
+| `/zc:bordershrink start <end radius> <minutes>` | operators | Start a shrinking border event in your dimension (module `shrink`) |
+| `/zc:bordershrink stop` / `status` | operators | Stop it where it is / show radius and time left |
 | `/zc:bordermodules [module] [on\|off]` | operators | Open the modules menu (categories, then switches), or turn one module on or off (off while Essentials is installed: use `/zc:modules Border`) |
 
 ## Tags
