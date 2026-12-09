@@ -1,15 +1,17 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCubeBorder v1.7.0
+# ZephyCubeBorder v1.7.1
 
 Square world border per dimension. Stable Script API only.
 
 > [!NOTE]
 > This add-on is built for, and tuned specifically for, [WhitemaneSMP](https://whitemane.fun/). Every feature is a separate module: run `/zc:bordermodules` to open a menu where you can turn off anything you do not need (or use `/zc:bordermodules <module> off`).
 
+Chat messages from this add-on read `[!] Message` (no add-on name in front, since 1.7.1).
+
 ## Install
 
-Download `ZephyCubeBorder-v1.7.0-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.7.0.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
+Download `ZephyCubeBorder-v1.7.1-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.7.1.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Always on
 * **Border enforcement:** a player outside the border is teleported back inside (2 blocks in, moved up out of any blocks it would land in) with a chat warning. Only players with the bypass tag (see Tags) can cross it; this includes spectators and operators without the tag.
