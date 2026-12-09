@@ -97,8 +97,8 @@ system.beforeEvents.startup.subscribe((init) => {
         const dimId = src ? src.dimension.id : (origin.sourceBlock?.dimension?.id ?? origin.sourceEntity?.dimension?.id ?? "minecraft:overworld");
         const name = DIM_NAMES[dimId] ?? dimId;
         const cur = cfg[dimId];
-        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§7[§e!§7] §7[§fBorder§7] §f${m}` });
-        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§7[§e!§7] §7[§fBorder§7] §c${m}` });
+        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§7[§e!§7] §f${m}` });
+        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§7[§e!§7] §c${m}` });
         switch (action) {
             case "set": {
                 if (a === undefined || a < 16) return fail("Usage: /zc:border set <radius, min 16>");
@@ -195,8 +195,8 @@ system.beforeEvents.startup.subscribe((init) => {
         const src = origin.sourceEntity instanceof Player ? origin.sourceEntity : (origin.initiator instanceof Player ? origin.initiator : null);
         const dimId = src ? src.dimension.id : (origin.sourceBlock?.dimension?.id ?? "minecraft:overworld");
         const name = DIM_NAMES[dimId] ?? dimId;
-        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§7[§e!§7] §7[§fBorder§7] §f${m}` });
-        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§7[§e!§7] §7[§fBorder§7] §c${m}` });
+        const say = (m) => ({ status: CustomCommandStatus.Success, message: `§7[§e!§7] §f${m}` });
+        const fail = (m) => ({ status: CustomCommandStatus.Failure, message: `§7[§e!§7] §c${m}` });
         if (!on("shrink")) return fail("The shrinking border event is turned off. Turn it on with /zc:modules Border shrink on");
         const b = cfg[dimId];
         if (action === "status") {
@@ -259,7 +259,7 @@ system.runInterval(() => {
             const now = system.currentTick;
             if (now - (lastWarn.get(player.id) ?? -999) >= WARN_COOLDOWN) {
                 lastWarn.set(player.id, now);
-                player.sendMessage(tagged("§8[§bBorder§8]§c You cannot go beyond the world border."));
+                player.sendMessage(tagged("§cYou cannot go beyond the world border."));
             }
         } catch (e) { /* player left or chunk not ready */ }
     }
@@ -304,7 +304,7 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
     const l = ev.block.location;
     if (outside(b, l.x, l.z)) {
         ev.cancel = true;
-        system.run(() => { try { ev.player.sendMessage(tagged("§8[§bBorder§8]§c You cannot build beyond the world border.")); } catch { } });
+        system.run(() => { try { ev.player.sendMessage(tagged("§cYou cannot build beyond the world border.")); } catch { } });
     }
 });
 
@@ -321,7 +321,7 @@ world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
         ev.cancel = true;
         if (ev.isFirstEvent) {
             const p = ev.player;
-            system.run(() => { try { p.sendMessage(tagged("§8[§bBorder§8]§c You cannot build beyond the world border.")); } catch { } });
+            system.run(() => { try { p.sendMessage(tagged("§cYou cannot build beyond the world border.")); } catch { } });
         }
     } catch { }
 });
@@ -350,7 +350,7 @@ world.afterEvents.playerPlaceBlock.subscribe((ev) => {
                     const left = p.getComponent("inventory")?.container?.addItem(item);
                     if (left) p.dimension.spawnItem(left, p.location); // inventory full: drop it at the player
                 }
-                p.sendMessage(tagged("§8[§bBorder§8]§c You cannot build beyond the world border."));
+                p.sendMessage(tagged("§cYou cannot build beyond the world border."));
             }
         } catch { }
     });
@@ -443,7 +443,7 @@ function giveBack(owner) {
     try {
         if (owner?.typeId === "minecraft:player" && owner.isValid) {
             if (String(owner.getGameMode()).toLowerCase() !== "creative") owner.getComponent("inventory")?.container?.addItem(new ItemStack(PEARL, 1));
-            owner.sendMessage(tagged("§8[§bBorder§8]§c Ender pearls cannot pass through barriers."));
+            owner.sendMessage(tagged("§cEnder pearls cannot pass through barriers."));
         }
     } catch { }
 }
