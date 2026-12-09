@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCubeBorder v1.5.0
+# ZephyCubeBorder v1.6.0
 
 Square world border per dimension. Stable Script API only.
 
@@ -9,14 +9,14 @@ Square world border per dimension. Stable Script API only.
 
 ## Install
 
-Download `ZephyCubeBorder-v1.5.0-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.5.0.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.0.0.
+Download `ZephyCubeBorder-v1.6.0-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.6.0.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Always on
 * **Border enforcement:** a player outside the border is teleported back inside (2 blocks in, moved up out of any blocks it would land in) with a chat warning. Only players with the bypass tag (see Tags) can cross it; this includes spectators and operators without the tag.
 * **Spawn kept loaded:** a 2-chunk ticking area (`zc_spawn`) at world spawn, re-checked every 30 min (moved if the world spawn was moved). Bedrock does not keep spawn chunks loaded on its own, so this keeps spawn holograms, leaderboards and farms running with nobody nearby.
 
 ## Features (modules)
-`/zc:bordermodules` opens a menu of categories (Display, Protection); pick one to get a switch per module in it (from the console it lists them). `/zc:bordermodules <module> on|off` also works. The choice is saved in the world and needs no restart. Its permission tags show up in the Essentials `/zc:perms` menu and its menu in `/zc:modules` (when Essentials is installed). **With Essentials installed, `/zc:bordermodules` is switched off** (it answers with a pointer): use `/zc:modules Border` for the menu and `/zc:modules Border <module> on|off` instead.
+`/zc:bordermodules` opens a menu of categories (Display, Protection); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them). `/zc:bordermodules <module> on|off` also works. The choice is saved in the world and needs no restart. Its permission tags show up in the Essentials `/zc:perms` menu and its menu in `/zc:modules` (when Essentials is installed). **With Essentials installed, `/zc:bordermodules` is switched off** (it answers with a pointer): use `/zc:modules Border` for the menu and `/zc:modules Border <module> on|off` instead.
 
 | Module | What it does |
 | --- | --- |

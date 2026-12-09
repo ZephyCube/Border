@@ -7,7 +7,7 @@ Square world border per dimension. Stable Script API only.
 * **Spawn kept loaded:** a 2-chunk ticking area (`zc_spawn`) at world spawn, re-checked every 30 min (moved if the world spawn was moved). Bedrock does not keep spawn chunks loaded on its own, so this keeps spawn holograms, leaderboards and farms running with nobody nearby.
 
 ## Features (modules)
-`/zc:bordermodules` opens a menu of categories (Display, Protection); pick one to get a switch per module in it (from the console it lists them). `/zc:bordermodules <module> on|off` also works. The choice is saved in the world and needs no restart. Its permission tags show up in the Essentials `/zc:perms` menu and its menu in `/zc:modules` (when Essentials is installed). **With Essentials installed, `/zc:bordermodules` is switched off** (it answers with a pointer): use `/zc:modules Border` for the menu and `/zc:modules Border <module> on|off` instead.
+`/zc:bordermodules` opens a menu of categories (Display, Protection); pick one to get an On and an Off button side by side for each switch, applied as soon as you tap (from the console it lists them). `/zc:bordermodules <module> on|off` also works. The choice is saved in the world and needs no restart. Its permission tags show up in the Essentials `/zc:perms` menu and its menu in `/zc:modules` (when Essentials is installed). **With Essentials installed, `/zc:bordermodules` is switched off** (it answers with a pointer): use `/zc:modules Border` for the menu and `/zc:modules Border <module> on|off` instead.
 
 | Module | What it does |
 | --- | --- |
