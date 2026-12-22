@@ -1,4 +1,4 @@
-# ZephyCube Border 1.5.0
+# ZephyCube Border 1.7.3
 
 Square world border per dimension. Stable Script API only.
 
