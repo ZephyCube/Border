@@ -104,6 +104,7 @@ system.beforeEvents.startup.subscribe((init) => {
                 if (a === undefined || a < 16) return fail("Usage: /zc:border set <radius, min 16>");
                 const c = cur ?? { x: src ? Math.floor(src.location.x) : 0, z: src ? Math.floor(src.location.z) : 0, r: a };
                 c.r = a;
+                delete c.shrink; // a running shrink event would overwrite the new radius a second later
                 cfg[dimId] = c; save();
                 audit(src, "set the border", name, `radius ${a}, center ${c.x}, ${c.z}`);
                 return say(`${name}: radius ${a} (size ${a * 2 + 1}) centered on ${c.x}, ${c.z}.`);
