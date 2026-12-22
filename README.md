@@ -1,6 +1,6 @@
 <p align="center"><img src="logo.png" alt="ZephyCube" width="160"></p>
 
-# ZephyCubeBorder v1.7.3
+# ZephyCubeBorder v1.7.4
 
 Square world border per dimension. Stable Script API only.
 
@@ -11,7 +11,7 @@ Chat messages from this add-on read `[!] Message` (no add-on name in front, sinc
 
 ## Install
 
-Download `ZephyCubeBorder-v1.7.3-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.7.3.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
+Download `ZephyCubeBorder-v1.7.4-BP.mcaddon` (behavior pack; this add-on has no resource pack) or `ZephyCubeBorder-v1.7.4.mcpack` from the Releases page and open it. Or install by hand: copy the `ZephyCubeBorder` folder into your world's `behavior_packs` folder and add its `uuid` and `version` (from `manifest.json`) to the world's `world_behavior_packs.json`. Needs Minecraft 1.26.70 or newer (since 1.6.0), `@minecraft/server` 2.8.0 and `@minecraft/server-ui` 2.4.0.
 
 ## Always on
 * **Border enforcement:** a player outside the border is teleported back inside (2 blocks in, moved up out of any blocks it would land in) with a chat warning. Only players with the bypass tag (see Tags) can cross it; this includes spectators and operators without the tag.
@@ -23,7 +23,7 @@ Download `ZephyCubeBorder-v1.7.3-BP.mcaddon` (behavior pack; this add-on has no 
 | Module | Default | What it does |
 | --- | --- | --- |
 | Particle wall (`wall`) | on | Blue flame particle wall within 12 blocks of an edge |
-| No building beyond the border (`build`) | on | Blocks placing and breaking blocks beyond the border, including buckets, flint and steel and bone meal (the use is cancelled, so nothing is lost) |
+| No building beyond the border (`build`) | on | Blocks placing and breaking blocks beyond the border, including buckets, flint and steel and bone meal (the use is cancelled, so nothing is lost). Also holds for the extra blocks of Vein Miner, Tree Capitator and hammers (Harvest 1.14.3 or newer) |
 | No ender pearls beyond the border (`pearls`) | on | Ender pearls that land beyond the border are removed (not those of players with the bypass tag) |
 | No ender pearls through barriers (`barrier_pearls`) | on | Ender pearls cannot pass through barrier blocks (the pearl is removed and given back; if it landed first, the thrower is sent back) |
 | Shrinking border event (`shrink`, category Events) | on | `/zc:bordershrink start <end radius> <minutes>` closes the border of your dimension in from its radius to the end radius over the time given, one step a second. Everyone in that dimension gets a title at the start and end, chat warnings at 10, 5, 2 and 1 minutes and the last 30 seconds, and an action bar line within 40 blocks of the edge (distance, speed, time left). Players caught outside are pushed in as always. Saved, so it carries on after a restart; turning the module off pauses it |

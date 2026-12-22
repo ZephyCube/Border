@@ -1,6 +1,6 @@
 import { tagged } from "./style.js";
 import {
-    world, system, GameMode, ItemStack, Player,
+    world, system, GameMode, ItemStack, Player, ScriptEventSource,
     CommandPermissionLevel, CustomCommandStatus, CustomCommandParamType
 } from '@minecraft/server';
 import { defineModules } from './modules.js';
@@ -144,15 +144,15 @@ function shrinkTell(dimId, text, title, sub) {
         if (title) { try { p.onScreenDisplay.setTitle(title, { subtitle: sub ?? "", fadeInDuration: 10, stayDuration: 60, fadeOutDuration: 20 }); } catch { } }
     }
 }
-let shrinkFrozenAt = 0; // when the module was turned off during an event (ms), so the time left is kept
 system.runInterval(() => {
     const now = Date.now();
     let changed = false;
     for (const [dimId, b] of Object.entries(cfg)) {
         const s = b?.shrink;
         if (!s) continue;
-        if (!on("shrink")) { if (!shrinkFrozenAt) shrinkFrozenAt = now; continue; }
-        if (shrinkFrozenAt) { const d = now - shrinkFrozenAt; s.start += d; s.end += d; changed = true; }
+        // module turned off during an event: s.frozen (saved, so a restart keeps it) is when, so the time left is kept
+        if (!on("shrink")) { if (!s.frozen) { s.frozen = now; save(); } continue; }
+        if (s.frozen) { const d = now - s.frozen; s.start += d; s.end += d; delete s.frozen; save(); }
         const t = Math.min(1, Math.max(0, (now - s.start) / (s.end - s.start)));
         const r = Math.round(s.from + (s.to - s.from) * t);
         if (r !== b.r) { b.r = r; changed = true; }
@@ -176,7 +176,6 @@ system.runInterval(() => {
             shrinkTell(dimId, `§aThe border stopped closing at radius §f${b.r}§a.`, "§aBorder stopped", `Radius ${b.r}`);
         }
     }
-    if (on("shrink")) shrinkFrozenAt = 0;
     if (changed && (system.currentTick % 200 < 20 || !Object.values(cfg).some((b) => b?.shrink))) save();
 }, 20);
 system.beforeEvents.startup.subscribe((init) => {
@@ -308,6 +307,22 @@ world.beforeEvents.playerBreakBlock.subscribe((ev) => {
         system.run(() => { try { ev.player.sendMessage(tagged("§cYou cannot build beyond the world border.")); } catch { } });
     }
 });
+
+// Harvest (Vein Miner, Tree Capitator) and Harvest Hammers break extra blocks by script, which the event above never
+// sees: they ask here first (see claims.js in those packs). "1" = the player may break that block.
+const breakReady = () => { try { system.sendScriptEvent("zc:breakcheck_ready", "border"); } catch { } };
+system.run(breakReady);
+system.afterEvents.scriptEventReceive.subscribe((ev) => {
+    if (ev.sourceType !== ScriptEventSource.Server) return; // only scripts, never /scriptevent
+    if (ev.id === "zc:breakcheck_ping") { breakReady(); return; }
+    if (ev.id !== "zc:breakcheck") return;
+    try {
+        const m = JSON.parse(ev.message), p = world.getEntity(m.p), b = cfg[m.d];
+        const free = !!p && (!on("build") || !b || exempt(p));
+        const ok = m.b.map(([x, , z]) => (free || (p && !outside(b, x, z)) ? "1" : "0")).join("");
+        system.sendScriptEvent("zc:breakcheck_reply", JSON.stringify({ i: m.i, from: "border", ok }));
+    } catch { }
+}, { namespaces: ["zc"] });
 
 // Placing (blocks, buckets, flint and steel, bone meal...) is stopped before it happens, so nothing is lost. A held item
 // used on a block beyond the border, or on a face whose neighbour is beyond it, is cancelled.
