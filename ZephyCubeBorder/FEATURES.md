@@ -1,4 +1,4 @@
-# ZephyCube Border 1.7.3
+# ZephyCube Border 1.7.4
 
 Square world border per dimension. Stable Script API only.
 
@@ -12,7 +12,7 @@ Square world border per dimension. Stable Script API only.
 | Module | What it does |
 | --- | --- |
 | Particle wall (`wall`) | Blue flame particle wall within 12 blocks of an edge |
-| No building beyond the border (`build`) | Blocks placing and breaking blocks beyond the border, including buckets, flint and steel and bone meal (the use is cancelled, so nothing is lost) |
+| No building beyond the border (`build`) | Blocks placing and breaking blocks beyond the border, including buckets, flint and steel and bone meal (the use is cancelled, so nothing is lost). Also holds for the extra blocks of Vein Miner, Tree Capitator and hammers (Harvest 1.14.3 or newer) |
 | No ender pearls beyond the border (`pearls`) | Ender pearls that land beyond the border are removed (not those of players with the bypass tag) |
 | No ender pearls through barriers (`barrier_pearls`) | Ender pearls cannot pass through barrier blocks (the pearl is removed and given back; if it landed first, the thrower is sent back) |
 | Shrinking border event (`shrink`, category Events) | `/zc:bordershrink start <end radius> <minutes>` closes the border of your dimension in from its radius to the end radius over the time given, one step a second. Everyone in that dimension gets a title at the start and end, chat warnings at 10, 5, 2 and 1 minutes and the last 30 seconds, and an action bar line within 40 blocks of the edge (distance, speed, time left). Players caught outside are pushed in as always. Saved, so it carries on after a restart; turning the module off pauses it |
